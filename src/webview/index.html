@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src {{cspSource}}; script-src 'nonce-{{nonce}}';"
+    />
+    <link rel="stylesheet" href="{{css}}" />
+  </head>
+
+  <body>
+    <div class="app">
+      <div id="crash" hidden></div>
+      <script nonce="{{nonce}}">
+        window.addEventListener("error", function (e) {
+          var b = document.getElementById("crash");
+          if (b) {
+            b.hidden = false;
+            b.textContent = "The panel script failed: " + e.message + " (line " + e.lineno + ").";
+          }
+        });
+      </script>
+
+      <header class="top" aria-live="polite">
+        <div id="orb" class="orb disabled"></div>
+        <div class="who">
+          <div class="name">AI Assistant</div>
+          <div id="sub" class="sub">Off</div>
+        </div>
+        <button id="toggle" class="btn small primary">Start</button>
+      </header>
+
+      <div class="userbar">
+        <label class="lab" for="user">User</label>
+        <select id="user" class="in"></select>
+        <button
+          id="uNew"
+          class="btn small"
+          title="New user, starts with a copy of your current settings"
+        >
+          New
+        </button>
+        <button id="uRen" class="btn small">Rename</button>
+        <button id="uDel" class="btn small">Delete</button>
+        <button
+          id="uKey"
+          class="btn small"
+          title="Set or remove this user's password for the chat server"
+        >
+          🔑
+        </button>
+      </div>
+
+      <nav class="tabs">
+        <button id="tabSetup" class="on">Setup</button>
+        <button id="tabChat" class="locked">Chat</button>
+      </nav>
+
+      <!-- ===================== SETUP ===================== -->
+      <section id="paneSetup">
+        <!-- ---------- Code completion ---------- -->
+        <details class="sect" open>
+          <summary class="band first">Code completion</summary>
+          <div class="group">
+            <div class="card">
+              <h3>Connection</h3>
+              <div class="grid">
+                <div class="field">
+                  <label class="lab" for="url">Server URL</label>
+                  <input
+                    id="url"
+                    class="in"
+                    type="text"
+                    value="http://127.0.0.1"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </div>
+                <div class="field">
+                  <label class="lab" for="port">Port (optional)</label>
+                  <input id="port" class="in" type="text" value="11434" autocomplete="off" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Model</h3>
+              <div class="field">
+                <label class="lab" for="model">AI model</label>
+                <div class="row">
+                  <div class="combo">
+                    <input
+                      id="model"
+                      class="in"
+                      type="text"
+                      placeholder="Select or type a model name"
+                      autocomplete="off"
+                      spellcheck="false"
+                      role="combobox"
+                      aria-expanded="false"
+                      value="qwen2.5-coder:7b"
+                    />
+                    <button
+                      id="modelChev"
+                      class="chev"
+                      type="button"
+                      tabindex="-1"
+                      title="Show options"
+                    ></button>
+                    <div id="modelMenu" class="menu" role="listbox" hidden></div>
+                  </div>
+                  <button id="fetch" class="btn">Fetch</button>
+                </div>
+                <div id="modelInfo" class="chips"></div>
+              </div>
+              <div class="field">
+                <label class="lab" for="quant">Preferred quantization</label>
+                <div class="combo">
+                  <input
+                    id="quant"
+                    class="in"
+                    type="text"
+                    placeholder="Any"
+                    autocomplete="off"
+                    spellcheck="false"
+                    role="combobox"
+                    aria-expanded="false"
+                    value="any"
+                  />
+                  <button
+                    id="quantChev"
+                    class="chev"
+                    type="button"
+                    tabindex="-1"
+                    title="Show options"
+                  ></button>
+                  <div id="quantMenu" class="menu" role="listbox" hidden></div>
+                </div>
+                <div class="hint">
+                  Pick or type a quantization. It filters the list that Fetch loads. Fetch also
+                  shows which ones your server has. A model keeps the quantization of its file, so
+                  to run another one, pull a tag that has it.
+                </div>
+              </div>
+            </div>
+
+            <details class="card fold">
+              <summary>Performance</summary>
+              <div class="body">
+                <div class="field">
+                  <span class="lab">Run the model on</span>
+                  <div class="seg" id="seg">
+                    <button type="button" data-v="auto">Auto</button>
+                    <button type="button" data-v="gpu">GPU</button>
+                    <button type="button" data-v="cpu">CPU</button>
+                  </div>
+                  <div id="resHint" class="hint"></div>
+                </div>
+                <div class="field">
+                  <label class="lab" for="gpu">GPU</label>
+                  <select id="gpu" class="in"></select>
+                  <div id="gpuHelp" class="hint" hidden>
+                    Ollama may ignore a per-request GPU choice. To pin it for sure, run a second
+                    Ollama on that GPU and point the server port here at it.
+                    <button id="gpuCopy" class="btn small">Copy launch command</button>
+                  </div>
+                </div>
+                <div class="grid">
+                  <div class="field">
+                    <label class="lab" for="ctx">Context window</label>
+                    <div class="combo">
+                      <input
+                        id="ctx"
+                        class="in"
+                        type="text"
+                        placeholder="e.g. 8K or 32K"
+                        autocomplete="off"
+                        spellcheck="false"
+                        role="combobox"
+                        aria-expanded="false"
+                      />
+                      <button
+                        id="ctxChev"
+                        class="chev"
+                        type="button"
+                        tabindex="-1"
+                        title="Show options"
+                      ></button>
+                      <div id="ctxMenu" class="menu" role="listbox" hidden></div>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="lab" for="maxTokens">Suggestion length</label>
+                    <input
+                      id="maxTokens"
+                      class="in"
+                      type="number"
+                      min="8"
+                      max="512"
+                      step="8"
+                      value="96"
+                    />
+                  </div>
+                </div>
+                <div id="ctxHint" class="hint"></div>
+              </div>
+            </details>
+
+            <details class="card fold">
+              <summary>Behaviour</summary>
+              <div class="body">
+                <div class="field">
+                  <label class="lab" for="temp"
+                    >Temperature <span class="soft">(low = precise, high = creative)</span></label
+                  >
+                  <div class="range-row">
+                    <input id="temp" type="range" min="0" max="1" step="0.05" value="0.1" /><output
+                      id="tempOut"
+                      >0.10</output
+                    >
+                  </div>
+                </div>
+                <label class="switch"
+                  ><span
+                    >Use recent files<small>Add snippets from files you just worked in</small></span
+                  ><input id="recent" type="checkbox" checked /><span class="track"></span
+                ></label>
+                <label class="switch"
+                  ><span
+                    >Learn my code style<small
+                      >Match indentation, quotes and semicolons</small
+                    ></span
+                  ><input id="style" type="checkbox" checked /><span class="track"></span
+                ></label>
+              </div>
+            </details>
+
+            <details class="card fold">
+              <summary>Prompt</summary>
+              <div class="body">
+                <label class="switch"
+                  ><span
+                    >Send instructions<small
+                      >Tell the model to write only code and relevant comments</small
+                    ></span
+                  ><input id="pOn" type="checkbox" checked /><span class="track"></span
+                ></label>
+                <div class="field">
+                  <label class="lab" for="pText">Instructions</label>
+                  <textarea id="pText" class="ta" rows="6" spellcheck="false"></textarea>
+                  <div class="hint">
+                    Added at the top of the file context as comments in the file's own syntax. Plain
+                    text and Markdown files do not get it. Keep it short, because it uses context on
+                    every suggestion.
+                  </div>
+                </div>
+                <div class="btns">
+                  <button id="pReset" class="btn small">Restore default prompt</button>
+                </div>
+              </div>
+            </details>
+
+            <details class="card fold">
+              <summary>Advanced</summary>
+              <div class="body">
+                <div class="grid">
+                  <div class="field">
+                    <label class="lab" for="debounce">Typing delay (ms)</label>
+                    <input
+                      id="debounce"
+                      class="in"
+                      type="number"
+                      min="0"
+                      max="2000"
+                      step="10"
+                      value="120"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="lab" for="threads">CPU threads</label>
+                    <input
+                      id="threads"
+                      class="in"
+                      type="number"
+                      min="0"
+                      max="128"
+                      step="1"
+                      value="0"
+                    />
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="lab" for="keep">Keep model loaded</label>
+                  <select id="keep" class="in">
+                    <option value="5m">5 minutes</option>
+                    <option value="30m" selected>30 minutes</option>
+                    <option value="1h">1 hour</option>
+                    <option value="24h">24 hours</option>
+                    <option value="-1">Forever</option>
+                  </select>
+                  <div class="hint">
+                    Threads: 0 lets the server choose. Resources, GPU, context, threads and
+                    keep-alive apply to Ollama.
+                  </div>
+                </div>
+                <div class="btns">
+                  <button id="restart" class="btn small">Restart</button>
+                  <button id="log" class="btn small">Open log</button>
+                  <button id="reset" class="btn small">Reset to defaults</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        </details>
+
+        <!-- ---------- Chat ---------- -->
+        <details class="sect" open>
+          <summary class="band">Chat</summary>
+          <div class="group">
+            <div class="card">
+              <label class="switch"
+                ><span
+                  >Enable chat<small
+                    >Ask questions about your code. Press Save, then open the Chat tab.</small
+                  ></span
+                ><input id="chatOn" type="checkbox" /><span class="track"></span
+              ></label>
+            </div>
+
+            <details class="card fold">
+              <summary>Chat settings</summary>
+              <div class="body">
+                <label class="switch"
+                  ><span
+                    >Use the code completion server<small
+                      >Turn off to chat with a different server</small
+                    ></span
+                  ><input id="cSame" type="checkbox" checked /><span class="track"></span
+                ></label>
+
+                <div id="cServer" class="grid" hidden>
+                  <div class="field">
+                    <label class="lab" for="cUrl">Chat server URL</label>
+                    <input
+                      id="cUrl"
+                      class="in"
+                      type="text"
+                      placeholder="http://127.0.0.1"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="lab" for="cPort">Port (optional)</label>
+                    <input
+                      id="cPort"
+                      class="in"
+                      type="text"
+                      placeholder="11434"
+                      autocomplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="lab" for="cModel">Chat model</label>
+                  <div class="row">
+                    <div class="combo">
+                      <input
+                        id="cModel"
+                        class="in"
+                        type="text"
+                        placeholder="Same as the code completion model"
+                        autocomplete="off"
+                        spellcheck="false"
+                        role="combobox"
+                        aria-expanded="false"
+                      />
+                      <button
+                        id="cModelChev"
+                        class="chev"
+                        type="button"
+                        tabindex="-1"
+                        title="Show options"
+                      ></button>
+                      <div id="cModelMenu" class="menu" role="listbox" hidden></div>
+                    </div>
+                    <button id="cFetch" class="btn">Fetch</button>
+                  </div>
+                  <div id="cModelInfo" class="chips"></div>
+                  <div class="hint">
+                    Pick an instruct or chat model. Leave empty to reuse the code completion model.
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="lab" for="cQuant">Preferred quantization</label>
+                  <div class="combo">
+                    <input
+                      id="cQuant"
+                      class="in"
+                      type="text"
+                      placeholder="Any"
+                      autocomplete="off"
+                      spellcheck="false"
+                      role="combobox"
+                      aria-expanded="false"
+                      value="any"
+                    />
+                    <button
+                      id="cQuantChev"
+                      class="chev"
+                      type="button"
+                      tabindex="-1"
+                      title="Show options"
+                    ></button>
+                    <div id="cQuantMenu" class="menu" role="listbox" hidden></div>
+                  </div>
+                  <div class="hint">
+                    Filters the chat model list. Press Fetch above to see which quantizations your
+                    server has. To run another one, pull a tag that has it.
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="lab" for="cGpu">GPU</label>
+                  <select id="cGpu" class="in"></select>
+                  <div id="cGpuHelp" class="hint" hidden>
+                    Ollama may ignore a per-request GPU choice. To pin it for sure, run a second
+                    Ollama on that GPU and point the server port here at it.
+                    <button id="cGpuCopy" class="btn small">Copy launch command</button>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="lab" for="cSystem">System prompt (how the assistant behaves)</label>
+                  <textarea id="cSystem" class="ta" rows="5" spellcheck="false"></textarea>
+                </div>
+
+                <div class="grid">
+                  <div class="field">
+                    <label class="lab" for="cCtx">Context window</label>
+                    <div class="combo">
+                      <input
+                        id="cCtx"
+                        class="in"
+                        type="text"
+                        placeholder="e.g. 32K or 1M"
+                        autocomplete="off"
+                        spellcheck="false"
+                        role="combobox"
+                        aria-expanded="false"
+                      />
+                      <button
+                        id="cCtxChev"
+                        class="chev"
+                        type="button"
+                        tabindex="-1"
+                        title="Show options"
+                      ></button>
+                      <div id="cCtxMenu" class="menu" role="listbox" hidden></div>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label class="lab" for="cMax">Max reply length</label>
+                    <input
+                      id="cMax"
+                      class="in"
+                      type="number"
+                      min="16"
+                      max="8192"
+                      step="64"
+                      value="1024"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="lab" for="cHist">Messages remembered</label>
+                    <input
+                      id="cHist"
+                      class="in"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="2"
+                      value="20"
+                    />
+                  </div>
+                </div>
+                <div id="cCtxHint" class="hint"></div>
+
+                <div class="field">
+                  <label class="lab" for="cTemp"
+                    >Temperature <span class="soft">(low = precise, high = creative)</span></label
+                  >
+                  <div class="range-row">
+                    <input id="cTemp" type="range" min="0" max="1" step="0.05" value="0.3" /><output
+                      id="cTempOut"
+                      >0.30</output
+                    >
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="lab" for="cEngine">Web search engine</label>
+                  <select id="cEngine" class="in">
+                    <option value="duckduckgo">DuckDuckGo (no key)</option>
+                    <option value="bing">Bing (no key, reads the page)</option>
+                    <option value="google">Google (API key + engine ID)</option>
+                    <option value="searxng">SearXNG (your own server)</option>
+                    <option value="brave">Brave Search (API key)</option>
+                    <option value="tavily">Tavily (API key)</option>
+                    <option value="deepseek">DeepSeek (API key)</option>
+                    <option value="bocha">Bocha (API key)</option>
+                  </select>
+                  <div id="cEngineHint" class="hint"></div>
+                </div>
+                <div id="cSearchUrlBox" class="field" hidden>
+                  <label id="cSearchUrlLab" class="lab" for="cSearchUrl">SearXNG address</label>
+                  <input
+                    id="cSearchUrl"
+                    class="in"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </div>
+                <div id="cSearchKeyBox" class="field" hidden>
+                  <label class="lab" for="cSearchKey">API key</label>
+                  <input
+                    id="cSearchKey"
+                    class="in"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <div class="hint">
+                    Stored unencrypted with your settings, and included if you copy or export the
+                    JSON config.
+                  </div>
+                </div>
+                <div class="grid">
+                  <div class="field">
+                    <label class="lab" for="cSearchN">Results per search</label>
+                    <input
+                      id="cSearchN"
+                      class="in"
+                      type="number"
+                      min="1"
+                      max="10"
+                      step="1"
+                      value="5"
+                    />
+                  </div>
+                  <div class="field">
+                    <label class="lab" for="cSearchT">Search timeout (seconds)</label>
+                    <input
+                      id="cSearchT"
+                      class="in"
+                      type="number"
+                      min="3"
+                      max="60"
+                      step="1"
+                      value="15"
+                    />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="lab" for="cSearchProxy">Search proxy (optional)</label>
+                  <input
+                    id="cSearchProxy"
+                    class="in"
+                    type="text"
+                    placeholder="http://127.0.0.1:10809"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <div class="hint">
+                    Empty uses VS Code's <code>http.proxy</code> setting, then the HTTPS_PROXY
+                    variable. Use the HTTP port of your proxy tool. SOCKS is not supported.
+                  </div>
+                </div>
+
+                <div class="btns">
+                  <button id="cSearchTest" class="btn small" type="button">Test search</button>
+                </div>
+
+                <label class="switch"
+                  ><span
+                    >Allow sharing the open file<small
+                      >The Open file button in chat turns it on or off for each message</small
+                    ></span
+                  ><input id="cFile" type="checkbox" checked /><span class="track"></span
+                ></label>
+
+                <label class="switch"
+                  ><span>Share the selection<small>Chat sees the code you highlighted</small></span
+                  ><input id="cSel" type="checkbox" checked /><span class="track"></span
+                ></label>
+                <label class="switch"
+                  ><span
+                    >Save chat history<small
+                      >Keep your conversations after you close VS Code</small
+                    ></span
+                  ><input id="cSave" type="checkbox" checked /><span class="track"></span
+                ></label>
+              </div>
+            </details>
+          </div>
+        </details>
+
+        <!-- ---------- Tools ---------- -->
+        <details id="toolsSect" class="sect" open>
+          <summary class="band">Tools</summary>
+
+          <details id="usageFold" class="card fold">
+            <summary>Resource usage</summary>
+            <div class="body">
+              <div id="usageBody">
+                <div class="hint">Measuring&hellip;</div>
+              </div>
+              <div class="hint">Updates every 5 seconds, only while this section is open.</div>
+            </div>
+          </details>
+
+          <details id="langFold" class="card fold">
+            <summary>Languages</summary>
+            <div class="body">
+              <div class="hint">
+                Extra language ids for comment style and semicolon detection, separated by commas.
+                Use the VS Code language id (for example <b>zig</b> or <b>gdscript</b>).
+              </div>
+              <div class="field">
+                <label class="lab" for="lHash">Comments start with #</label
+                ><input
+                  id="lHash"
+                  class="in"
+                  type="text"
+                  placeholder="e.g. nim, cmake"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+              <div class="field">
+                <label class="lab" for="lDash">Comments start with --</label
+                ><input id="lDash" class="in" type="text" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="field">
+                <label class="lab" for="lNo">No comment syntax</label
+                ><input id="lNo" class="in" type="text" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="field">
+                <label class="lab" for="lSemi">Statements end with ;</label
+                ><input id="lSemi" class="in" type="text" autocomplete="off" spellcheck="false" />
+              </div>
+              <div id="langHint" class="hint"></div>
+            </div>
+          </details>
+
+          <details id="jsonFold" class="card fold">
+            <summary>JSON config</summary>
+            <div class="body">
+              <textarea
+                id="json"
+                class="ta"
+                spellcheck="false"
+                aria-label="Configuration JSON"
+              ></textarea>
+              <div id="jstate" class="jstate"></div>
+              <div class="btns">
+                <button id="jApply" class="btn primary">Apply to form</button>
+                <button id="jCopy" class="btn">Copy</button>
+                <button id="jPaste" class="btn">Paste</button>
+                <button id="jImport" class="btn">Import file</button>
+                <button id="jExport" class="btn">Export file</button>
+                <button id="jReload" class="btn">Reload from form</button>
+              </div>
+              <div class="hint">Applying only fills the form. Press Save to use it.</div>
+            </div>
+          </details>
+        </details>
+      </section>
+
+      <!-- ===================== CHAT ===================== -->
+      <section id="paneChat" hidden>
+        <div class="chatwrap">
+          <div id="chatLog" class="chatlog" aria-live="polite"></div>
+          <div id="chatEmpty" class="welcome">
+            <div class="big">What can I help you with?</div>
+            <div class="hint">
+              Use the Open file, Project and Web buttons below to choose what chat can use. Try one
+              of these:
+            </div>
+            <div id="starters" class="starters"></div>
+          </div>
+          <button id="toBottom" class="tobottom" hidden title="Scroll to the latest message">
+            &darr;
+          </button>
+        </div>
+
+        <div class="seesrow">
+          <div class="inbar">
+            <div class="inleft">
+              <span id="pillDot" class="dot"></span>
+              <span id="pillText" class="pilltxt"></span>
+            </div>
+            <div class="inright">
+              <button id="btnFile" class="tgl" type="button" aria-pressed="true">Open file</button>
+              <button id="btnProject" class="tgl" type="button" aria-pressed="false">
+                Project
+              </button>
+              <button id="btnWeb" class="tgl" type="button" aria-pressed="false">Web</button>
+              <span class="histwrap">
+                <button
+                  id="btnHist"
+                  class="ibtn"
+                  type="button"
+                  title="History"
+                  aria-label="History"
+                  aria-expanded="false"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1" />
+                    <path d="M2.5 2.5v3h3" />
+                    <path d="M8 5v3.2l2 1.3" />
+                  </svg>
+                </button>
+                <div id="histBox" class="histpop" hidden>
+                  <div id="histList"></div>
+                  <div id="histFoot" class="histfoot">
+                    <button id="histClear" class="btn small">Delete all</button>
+                  </div>
+                </div>
+              </span>
+              <button
+                id="btnNew"
+                class="ibtn blue"
+                type="button"
+                title="New chat"
+                aria-label="New chat"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M8 3v10M3 8h10" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <textarea
+            id="chatInput"
+            class="ta"
+            rows="2"
+            placeholder="Ask about your code&hellip;"
+          ></textarea>
+          <div class="cfoot">
+            <span class="hint"
+              >Enter to send &middot; Shift+Enter for a new line &middot; Esc to stop</span
+            >
+            <span>
+              <button id="chatSend" class="btn primary">Send</button>
+              <button id="chatStop" class="btn" hidden>Stop</button>
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast info" role="status" hidden>
+      <span id="toastText"></span>
+      <button id="toastX" class="toastx" type="button" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <footer id="bar" class="bar">
+      <span id="dirty" class="dirty">All changes saved</span>
+      <button id="test" class="btn">Test connection</button>
+      <button id="save" class="btn primary">Save</button>
+    </footer>
+
+    <script nonce="{{nonce}}" src="{{script}}"></script>
+  </body>
+</html>
