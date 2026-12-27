@@ -1,6 +1,6 @@
 {
-  "name": "ai-assistant",
-  "displayName": "AI Assistant",
+  "name": "ai-assistant-code",
+  "displayName": "AI Assistant:Code Completion and Chat",
   "description": "Free, inline code completion + chat AI assistant that run on your own model server (Local, server).",
   "version": "0.1.0",
   "icon": "assets/aia-m-icon.png",
