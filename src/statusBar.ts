@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { Controller } from "./session/controller";
 import { Status } from "./shared/types";
+import { displayName } from "./shared/constants";
 
 const ICONS: Record<Status, string> = {
   disabled: "$(circle-slash)",
@@ -23,6 +24,7 @@ export class StatusBar implements vscode.Disposable {
   private sub: vscode.Disposable;
 
   constructor(private c: Controller) {
+    this.item.name = displayName;
     this.item.command = "ai-assistant.showDetails";
     this.sub = c.onDidChange(() => this.render());
     this.render();
@@ -32,11 +34,11 @@ export class StatusBar implements vscode.Disposable {
   // step 1: icon and text depend on status. The tooltip shows status and model on hover.
   private render() {
     const { status, settings, error } = this.c;
-    this.item.text = `${ICONS[status]} ai-assistant`;
+    this.item.text = `${ICONS[status]} ${displayName}`;
     this.item.backgroundColor =
       status === "error" ? new vscode.ThemeColor("statusBarItem.errorBackground") : undefined;
     const md = new vscode.MarkdownString();
-    md.appendMarkdown(`**ai-assistant**\n\nStatus: ${LABELS[status]}\n\nModel: `);
+    md.appendMarkdown(`**${displayName}**\n\nStatus: ${LABELS[status]}\n\nModel: `);
     md.appendText(settings.model || "—");
     if (error) {
       md.appendMarkdown("\n\n");
@@ -81,7 +83,7 @@ export function showDetails(c: Controller) {
   });
 
   const qp = vscode.window.createQuickPick<Row>();
-  qp.title = "ai-assistant";
+  qp.title = displayName;
   qp.items = rows;
   qp.onDidAccept(() => {
     const picked = qp.selectedItems[0];

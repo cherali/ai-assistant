@@ -12,6 +12,7 @@ import { needsReconnect, normalizeSettings } from "../shared/config";
 import { applyLanguageRules } from "../shared/languages";
 import { trackModel } from "../server/models";
 import { UserStore } from "../session/users";
+import { displayName } from "../shared/constants";
 
 const ENABLED_KEY = "ai-assistant.enabled";
 
@@ -221,7 +222,7 @@ export class Controller implements vscode.Disposable {
         if (!this.lostNotified) {
           this.lostNotified = true;
           void vscode.window
-            .showWarningMessage(`ai-assistant: connection lost. ${e?.message ?? ""}`, "Show Log")
+            .showWarningMessage(`${displayName}: connection lost. ${e?.message ?? ""}`, "Show Log")
             .then(c => c && vscode.commands.executeCommand("ai-assistant.showLog"));
         }
         this.onFailure(e, id);

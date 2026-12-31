@@ -6,12 +6,13 @@ import { CompletionProvider } from "./completion/completion";
 import { RecentContext } from "./completion/prompt";
 import { isSecretFile } from "./chat/chatCore";
 import { initCredentials } from "./server/credentials";
+import { displayName } from "./shared/constants";
 
 export function activate(ctx: vscode.ExtensionContext) {
   // step 0: credentials
   initCredentials(ctx.secrets);
   // step 1: output channel, controller and recent-code memory. the controller owns the settings, the connection state and the users. Everything else reads from it.
-  const log = vscode.window.createOutputChannel("ai-assistant");
+  const log = vscode.window.createOutputChannel(displayName);
   const controller = new Controller(ctx, log);
 
   // One recent-code memory per user, kept in memory only.

@@ -54,7 +54,7 @@
         {
           "type": "webview",
           "id": "ai-assistant.view",
-          "name": "Settings",
+          "name": "AI Assistant",
           "icon": "assets/aia-icon.svg"
         }
       ]
