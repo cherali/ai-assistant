@@ -326,5 +326,4 @@ Open the log from the panel's **Open log** button or the `ai-assistant.showLog` 
 ---
 
 ## License
-
-Add your license here.
+MIT
